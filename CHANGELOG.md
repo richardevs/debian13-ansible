@@ -12,6 +12,7 @@ messages and design docs (e.g. `ACL_DESIGN.md`).
 - nginx: `client_max_body_size` 20m → 8m
 - nginx: shared deny rule also covers `.log`, `.sql.gz` and trailing-`~` editor backups
 - PHP-FPM: `expose_php = Off`
+- acme.sh: certificate key length from `acme_keylength` (default `ec-384`, was hardcoded `ec-256`)
 
 ## [1.0.0] - 2026-10-11
 

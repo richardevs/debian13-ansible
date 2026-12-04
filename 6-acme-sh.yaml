@@ -120,7 +120,7 @@
       register: issuenow
 
     - name: Issue SSL certificates (DNS-01)
-      ansible.builtin.command: /root/.acme.sh/acme.sh --issue --dns {{ acme_dns_plugin }} --dnssleep {{ acme_dnssleep }} --keylength ec-256 {% for i in item.domain %}-d {{ i }} {% endfor %}
+      ansible.builtin.command: /root/.acme.sh/acme.sh --issue --dns {{ acme_dns_plugin }} --dnssleep {{ acme_dnssleep }} --keylength {{ acme_keylength }} {% for i in item.domain %}-d {{ i }} {% endfor %}
       with_items: '{{ users }}'
       register: issue_dns
       # acme.sh exits 2 (RENEW_SKIP) when the cert exists and is not due.
@@ -132,7 +132,7 @@
         - (item.acme_challenge | default(acme_challenge)) == 'dns'
 
     - name: Issue SSL certificates (HTTP-01 webroot; domain must resolve to this host)
-      ansible.builtin.command: /root/.acme.sh/acme.sh --issue -w /usr/share/nginx/html --keylength ec-256 {% for i in item.domain %}-d {{ i }} {% endfor %}
+      ansible.builtin.command: /root/.acme.sh/acme.sh --issue -w /usr/share/nginx/html --keylength {{ acme_keylength }} {% for i in item.domain %}-d {{ i }} {% endfor %}
       with_items: '{{ users }}'
       register: issue_http
       # acme.sh exits 2 (RENEW_SKIP) when the cert exists and is not due.
