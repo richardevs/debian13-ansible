@@ -119,8 +119,39 @@
         prompt: "acme account email: {{ acme_email or 'UNSET — no LE expiry warnings' }}. Issue certs for tls:true sites now — HTTP-01, or DNS-01 via {{ acme_dns_plugin or '(no plugin)' }} where acme_challenge is dns (y/n)?"
       register: issuenow
 
+    # Saved acme.sh domain config: <domain>_ecc/ for EC keys, <domain>/ for RSA.
+    - name: Read saved key length of existing certificates
+      ansible.builtin.command: >-
+        grep -hs '^Le_Keylength='
+        /root/.acme.sh/{{ item.domain[0] }}_ecc/{{ item.domain[0] }}.conf
+        /root/.acme.sh/{{ item.domain[0] }}/{{ item.domain[0] }}.conf
+      with_items: '{{ users }}'
+      loop_control:
+        label: "{{ item.name }}"
+      register: acme_saved_keylength
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      when:
+        - issuenow.user_input == 'y'
+        - item.tls | default(false)
+
+    # Sites whose cert exists with a key length other than acme_keylength (empty = acme.sh's 2048).
+    - name: List certificates to re-issue with --force
+      ansible.builtin.set_fact:
+        acme_rekey_sites: >-
+          {{ acme_saved_keylength.results | selectattr('stdout', 'defined') | selectattr('stdout')
+             | rejectattr('stdout', 'search', "^Le_Keylength='?" ~ (acme_keylength | regex_escape) ~ "'?$")
+             | map(attribute='item.name') | list }}
+      when: issuenow.user_input == 'y'
+
+    - name: Show certificates to re-issue
+      ansible.builtin.debug:
+        msg: "Re-issuing as {{ acme_keylength }} with --force: {{ acme_rekey_sites | join(', ') or 'none' }}"
+      when: issuenow.user_input == 'y'
+
     - name: Issue SSL certificates (DNS-01)
-      ansible.builtin.command: /root/.acme.sh/acme.sh --issue --dns {{ acme_dns_plugin }} --dnssleep {{ acme_dnssleep }} --keylength {{ acme_keylength }} {% for i in item.domain %}-d {{ i }} {% endfor %}
+      ansible.builtin.command: /root/.acme.sh/acme.sh --issue --dns {{ acme_dns_plugin }} --dnssleep {{ acme_dnssleep }} --keylength {{ acme_keylength }} {{ '--force' if item.name in acme_rekey_sites | default([]) else '' }} {% for i in item.domain %}-d {{ i }} {% endfor %}
       with_items: '{{ users }}'
       register: issue_dns
       # acme.sh exits 2 (RENEW_SKIP) when the cert exists and is not due.
@@ -132,7 +163,7 @@
         - (item.acme_challenge | default(acme_challenge)) == 'dns'
 
     - name: Issue SSL certificates (HTTP-01 webroot; domain must resolve to this host)
-      ansible.builtin.command: /root/.acme.sh/acme.sh --issue -w /usr/share/nginx/html --keylength {{ acme_keylength }} {% for i in item.domain %}-d {{ i }} {% endfor %}
+      ansible.builtin.command: /root/.acme.sh/acme.sh --issue -w /usr/share/nginx/html --keylength {{ acme_keylength }} {{ '--force' if item.name in acme_rekey_sites | default([]) else '' }} {% for i in item.domain %}-d {{ i }} {% endfor %}
       with_items: '{{ users }}'
       register: issue_http
       # acme.sh exits 2 (RENEW_SKIP) when the cert exists and is not due.

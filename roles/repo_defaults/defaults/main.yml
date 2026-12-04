@@ -11,7 +11,7 @@ acme_dns_plugin: ""           # acme.sh dnsapi name for DNS-01, e.g. dns_cf, dns
 acme_dns_cred_keys: []        # account.conf keys that plugin needs (prompted when missing)
 acme_dnssleep: 60             # fixed wait for DNS propagation before LE verifies
 acme_email: ""                # ACME account email for Let's Encrypt expiry notices
-acme_keylength: ec-384        # acme.sh --keylength for new certs; renewals keep each cert's saved length
+acme_keylength: ec-384        # acme.sh --keylength; 6-acme-sh re-issues existing certs saved with another length
 wpf2b_ref: "tags/5.4.2"       # WP fail2ban plugin version for filter fetch; bump on plugin update (or "trunk")
 enable_binlog: false          # MariaDB binary logs for local point-in-time recovery (off = simpler, dumps only)
 wp_config_constants:          # wp-config.php constants set by 5a-wordpress (raw PHP values)

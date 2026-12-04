@@ -136,7 +136,8 @@ these tasks. Thus the output does not show the acme, wp-cli and `nginx -t` steps
 
 - **Certificates.** `6-acme-sh` gets Let's Encrypt certificates with HTTP-01 (webroot)
   by default. Each domain must point to the server before you run it. The playbook
-  asks before it issues certificates.
+  asks before it issues certificates. Keys are `acme_keylength` (default `ec-384`); a
+  certificate saved with a different key length is re-issued at once with `--force`.
 - **DNS-01 (optional).** To get certificates before the DNS points to the server, set
   `acme_challenge: dns` for the inventory or for one site. Also set `acme_dns_plugin`
   (an [acme.sh DNS API](https://github.com/acmesh-official/acme.sh/wiki/dnsapi) name)
